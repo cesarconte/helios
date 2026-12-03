@@ -42,7 +42,7 @@ chmod 0644 "$APP_DIR/helios.desktop"
 copy_config() {
     local target="$1"
     mkdir -p "$target"
-    cp -a "$REPO_DIR/config/mpv.conf" "$REPO_DIR/config/helios.conf" "$REPO_DIR/config/input.conf" "$target/"
+    cp -a "$REPO_DIR/config/helios.conf" "$REPO_DIR/config/input.conf" "$target/"
     cp -a "$REPO_DIR/config/fonts" "$REPO_DIR/config/shaders" "$REPO_DIR/config/script-opts" "$target/"
     mkdir -p "$target/scripts"
     for item in "$REPO_DIR/config/scripts/"*; do

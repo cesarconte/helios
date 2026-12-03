@@ -9,6 +9,11 @@ mkdir -p "$HELIOS_STATE_DIR/watch_later" "$CACHE_DIR"
 
 ARGS=(
     --config-dir="$CONFIG_DIR"
+    # Configuración independiente de mpv.conf: no se carga mpv.conf (ni el
+    # global de /etc/mpv) y se lee únicamente helios.conf e input.conf.
+    --no-config
+    --include="$CONFIG_DIR/helios.conf"
+    --input-conf="$CONFIG_DIR/input.conf"
     --wayland-app-id=helios
     --x11-name=helios
     --title='${?media-title:${media-title}}${!media-title:Helios} - Helios'
