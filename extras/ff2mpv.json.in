@@ -1,0 +1,9 @@
+{
+  "name": "ff2mpv",
+  "description": "ff2mpv external host for Helios / mpv",
+  "path": "__HOME__/.local/bin/ff2mpv",
+  "type": "stdio",
+  "allowed_extensions": [
+    "ff2mpv@yossarian.net"
+  ]
+}

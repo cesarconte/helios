@@ -1,0 +1,11 @@
+# Archivos de estado, historial y cachés locales
+memo-history.log
+bookmarks.json
+watch_later/
+*.bak
+*.log
+__pycache__/
+.DS_Store
+
+# Copias locales con credenciales privadas
+autosub.local.lua

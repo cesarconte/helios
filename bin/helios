@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ -n "${HELIOS_CONFIG_DIR:-}" ]]; then
+    CONFIG_DIR="$HELIOS_CONFIG_DIR"
+elif [[ -d "$HOME/.config/helios" ]]; then
+    CONFIG_DIR="$HOME/.config/helios"
+else
+    CONFIG_DIR="$HOME/.config/mpv"
+fi
+
+exec mpv \
+    --config-dir="$CONFIG_DIR" \
+    --wayland-app-id=helios \
+    --x11-name=helios \
+    --title='${?media-title:${media-title}}${!media-title:Helios} - Helios' \
+    "$@"

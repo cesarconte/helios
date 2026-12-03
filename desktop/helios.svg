@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#222730"/>
+      <stop offset="100%" stop-color="#14181e"/>
+    </linearGradient>
+    <linearGradient id="sunRing" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ebcb8b"/>
+      <stop offset="100%" stop-color="#88c0d0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#88c0d0" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#88c0d0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Fondo circular estilo Nord -->
+  <circle cx="64" cy="64" r="58" fill="url(#bg)" stroke="#2e3440" stroke-width="3"/>
+  <circle cx="64" cy="64" r="46" fill="url(#glow)"/>
+
+  <!-- Rayos solares minimalistas (8 direcciones) -->
+  <g stroke="url(#sunRing)" stroke-width="4" stroke-linecap="round">
+    <line x1="64" y1="16" x2="64" y2="25"/>
+    <line x1="64" y1="103" x2="64" y2="112"/>
+    <line x1="16" y1="64" x2="25" y2="64"/>
+    <line x1="103" y1="64" x2="112" y2="64"/>
+    <line x1="30" y1="30" x2="36.5" y2="36.5"/>
+    <line x1="91.5" y1="91.5" x2="98" y2="98"/>
+    <line x1="98" y1="30" x2="91.5" y2="36.5"/>
+    <line x1="36.5" y1="91.5" x2="30" y2="98"/>
+  </g>
+
+  <!-- Disco solar -->
+  <circle cx="64" cy="64" r="30" fill="#181c22" stroke="url(#sunRing)" stroke-width="4"/>
+
+  <!-- Icono Play central -->
+  <path d="M56 49 L81 64 L56 79 Z" fill="#eceff4" stroke="#eceff4" stroke-width="2" stroke-linejoin="round"/>
+</svg>
