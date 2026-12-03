@@ -43,14 +43,16 @@ Reproductor multimedia personalizado sobre **mpv** + **Vulkan/Wayland** + **uosc
 
 ## Instalación
 
+Helios es totalmente independiente de `~/.config/mpv`: usa sus propios directorios `~/.config/helios`, `~/.local/state/helios`, `~/.cache/helios` y `~/Imágenes/helios`.
+
 ```bash
 git clone git@github.com:cesarconte/helios.git
 cd helios
 
-# Solo lanzador Helios (usa ~/.config/helios si existe, o ~/.config/mpv)
+# Instala lanzador, icono y ~/.config/helios (si aún no existe)
 ./install.sh
 
-# Lanzador + copiar configuración a ~/.config/helios
+# Para sobrescribir la configuración en ~/.config/helios (conservando autosub.lua):
 ./install.sh --with-config
 ```
 
@@ -62,7 +64,7 @@ Para desinstalar el lanzador y el icono:
 
 ## Credenciales privadas (`autosub.lua`)
 
-Este repositorio **no incluye ninguna credencial**. Si usas cuentas de OpenSubtitles o Addic7ed en `autosub.lua`, añádelas únicamente en tu copia local instalada (`~/.config/helios/scripts/autosub.lua` o `~/.config/mpv/scripts/autosub.lua` con `chmod 600`) sin subirlas al repositorio.
+Este repositorio **no incluye ninguna credencial**. Si usas cuentas de OpenSubtitles o Addic7ed en `autosub.lua`, añádelas únicamente en tu copia local instalada (`~/.config/helios/scripts/autosub.lua` con `chmod 600`) sin subirlas al repositorio.
 
 ## Créditos
 

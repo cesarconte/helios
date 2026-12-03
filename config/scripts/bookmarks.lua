@@ -10,7 +10,10 @@ local msg = require("mp.msg")
 local utils = require("mp.utils")
 
 local script_name = mp.get_script_name()
-local state_dir = mp.command_native({"expand-path", "~~state/"})
+local helios_state = os.getenv("HELIOS_STATE_DIR")
+local state_dir = (helios_state and helios_state ~= "")
+    and helios_state
+    or mp.command_native({"expand-path", "~~state/"})
 local store_path = utils.join_path(state_dir, "bookmarks.json")
 
 local function format_time(sec)

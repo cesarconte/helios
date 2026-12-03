@@ -5,22 +5,23 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BIN_DIR="$HOME/.local/bin"
 ICON_DIR="$HOME/.local/share/icons/hicolor/scalable/apps"
 APP_DIR="$HOME/.local/share/applications"
+CONFIG_DIR="$HOME/.config/helios"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/helios"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/helios"
 
-MODE="launcher"
+INSTALL_CONFIG=0
 FORCE=0
 
 for arg in "$@"; do
     case "$arg" in
-        --with-config) MODE="helios-config" ;;
-        --mpv)         MODE="mpv-config" ;;
+        --with-config) INSTALL_CONFIG=1 ;;
         --force)       FORCE=1 ;;
         -h|--help)
             cat << 'EOF'
 Uso: ./install.sh [opción]
-  (sin opciones)  Instala el lanzador 'helios', icono y .desktop (usa ~/.config/helios si existe, o ~/.config/mpv)
-  --with-config   Además instala la configuración en ~/.config/helios
-  --mpv           Además instala la configuración en ~/.config/mpv
-  --force         Sobrescribe autosub.lua si ya existiera (por defecto se conserva para no perder tus credenciales locales)
+  (sin opciones)  Instala el lanzador 'helios', icono y .desktop (e instala ~/.config/helios si aún no existe)
+  --with-config   Fuerza la actualización de la configuración en ~/.config/helios
+  --force         Sobrescribe autosub.lua si ya existiera (por defecto se conserva para no perder credenciales locales)
 EOF
             exit 0
             ;;
@@ -31,7 +32,7 @@ EOF
     esac
 done
 
-mkdir -p "$BIN_DIR" "$ICON_DIR" "$APP_DIR"
+mkdir -p "$BIN_DIR" "$ICON_DIR" "$APP_DIR" "$STATE_DIR/watch_later" "$CACHE_DIR" "$HOME/Imágenes/helios"
 
 install -m 0755 "$REPO_DIR/bin/helios" "$BIN_DIR/helios"
 install -m 0644 "$REPO_DIR/desktop/helios.svg" "$ICON_DIR/helios.svg"
@@ -41,7 +42,7 @@ chmod 0644 "$APP_DIR/helios.desktop"
 copy_config() {
     local target="$1"
     mkdir -p "$target"
-    cp -a "$REPO_DIR/config/mpv.conf" "$REPO_DIR/config/input.conf" "$target/"
+    cp -a "$REPO_DIR/config/mpv.conf" "$REPO_DIR/config/helios.conf" "$REPO_DIR/config/input.conf" "$target/"
     cp -a "$REPO_DIR/config/fonts" "$REPO_DIR/config/shaders" "$REPO_DIR/config/script-opts" "$target/"
     mkdir -p "$target/scripts"
     for item in "$REPO_DIR/config/scripts/"*; do
@@ -55,12 +56,9 @@ copy_config() {
     done
 }
 
-if [[ "$MODE" == "helios-config" ]]; then
-    copy_config "$HOME/.config/helios"
-    echo "Configuración instalada en $HOME/.config/helios"
-elif [[ "$MODE" == "mpv-config" ]]; then
-    copy_config "$HOME/.config/mpv"
-    echo "Configuración instalada en $HOME/.config/mpv"
+if [[ "$INSTALL_CONFIG" -eq 1 || ! -d "$CONFIG_DIR" ]]; then
+    copy_config "$CONFIG_DIR"
+    echo "Configuración instalada en $CONFIG_DIR"
 fi
 
 if command -v update-desktop-database >/dev/null 2>&1; then
@@ -74,6 +72,9 @@ if command -v kbuildsycoca6 >/dev/null 2>&1; then
 fi
 
 echo "Helios instalado en:"
-echo "  Ejecutable: $BIN_DIR/helios"
-echo "  Icono:      $ICON_DIR/helios.svg"
-echo "  Lanzador:   $APP_DIR/helios.desktop"
+echo "  Ejecutable:    $BIN_DIR/helios"
+echo "  Configuración: $CONFIG_DIR"
+echo "  Estado:        $STATE_DIR"
+echo "  Caché:         $CACHE_DIR"
+echo "  Icono:         $ICON_DIR/helios.svg"
+echo "  Lanzador:      $APP_DIR/helios.desktop"

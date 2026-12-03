@@ -1,27 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ -n "${HELIOS_CONFIG_DIR:-}" ]]; then
-    CONFIG_DIR="$HELIOS_CONFIG_DIR"
-elif [[ -d "$HOME/.config/helios" ]]; then
-    CONFIG_DIR="$HOME/.config/helios"
-else
-    CONFIG_DIR="$HOME/.config/mpv"
-fi
+CONFIG_DIR="${HELIOS_CONFIG_DIR:-$HOME/.config/helios}"
+export HELIOS_STATE_DIR="${HELIOS_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/helios}"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/helios"
+
+mkdir -p "$HELIOS_STATE_DIR/watch_later" "$CACHE_DIR"
 
 ARGS=(
+    --config-dir="$CONFIG_DIR"
     --wayland-app-id=helios
     --x11-name=helios
     --title='${?media-title:${media-title}}${!media-title:Helios} - Helios'
 )
 
-if [[ "$CONFIG_DIR" != "$HOME/.config/mpv" ]]; then
-    ARGS+=(--config-dir="$CONFIG_DIR")
-    if [[ -f /etc/mpv/scripts/mpris.so ]]; then
-        ARGS+=(--scripts-append=/etc/mpv/scripts/mpris.so)
-    elif [[ -f /usr/lib/mpv-mpris/mpris.so ]]; then
-        ARGS+=(--scripts-append=/usr/lib/mpv-mpris/mpris.so)
-    fi
+if [[ -f /etc/mpv/scripts/mpris.so ]]; then
+    ARGS+=(--scripts-append=/etc/mpv/scripts/mpris.so)
+elif [[ -f /usr/lib/mpv-mpris/mpris.so ]]; then
+    ARGS+=(--scripts-append=/usr/lib/mpv-mpris/mpris.so)
 fi
 
 exec mpv "${ARGS[@]}" "$@"
