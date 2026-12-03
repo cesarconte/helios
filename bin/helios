@@ -14,10 +14,4 @@ ARGS=(
     --title='${?media-title:${media-title}}${!media-title:Helios} - Helios'
 )
 
-if [[ -f /etc/mpv/scripts/mpris.so ]]; then
-    ARGS+=(--scripts-append=/etc/mpv/scripts/mpris.so)
-elif [[ -f /usr/lib/mpv-mpris/mpris.so ]]; then
-    ARGS+=(--scripts-append=/usr/lib/mpv-mpris/mpris.so)
-fi
-
 exec mpv "${ARGS[@]}" "$@"

@@ -9,3 +9,7 @@ __pycache__/
 
 # Copias locales con credenciales privadas
 autosub.local.lua
+
+# Binarios y objetos compilados
+*.so
+*.o

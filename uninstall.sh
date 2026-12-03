@@ -4,7 +4,8 @@ set -euo pipefail
 rm -f \
     "$HOME/.local/bin/helios" \
     "$HOME/.local/share/icons/hicolor/scalable/apps/helios.svg" \
-    "$HOME/.local/share/applications/helios.desktop"
+    "$HOME/.local/share/applications/helios.desktop" \
+    "$HOME/.config/helios/scripts/helios-mpris.so"
 
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true

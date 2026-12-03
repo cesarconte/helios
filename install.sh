@@ -61,6 +61,16 @@ if [[ "$INSTALL_CONFIG" -eq 1 || ! -d "$CONFIG_DIR" ]]; then
     echo "Configuración instalada en $CONFIG_DIR"
 fi
 
+if command -v make >/dev/null 2>&1 && command -v gcc >/dev/null 2>&1 && command -v pkg-config >/dev/null 2>&1; then
+    make -C "$REPO_DIR/src" clean all
+    mkdir -p "$CONFIG_DIR/scripts"
+    install -m 0755 "$REPO_DIR/src/helios-mpris.so" "$CONFIG_DIR/scripts/helios-mpris.so"
+    make -C "$REPO_DIR/src" clean
+    echo "Plugin MPRIS compilado e instalado en $CONFIG_DIR/scripts/helios-mpris.so"
+else
+    echo "Aviso: faltan make, gcc o pkg-config; omitiendo compilación de helios-mpris.so." >&2
+fi
+
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database "$APP_DIR" >/dev/null 2>&1 || true
 fi

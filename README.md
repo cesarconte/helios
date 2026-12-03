@@ -19,6 +19,7 @@ Reproductor multimedia personalizado sobre **mpv** + **Vulkan/Wayland** + **uosc
   - Marcadores persistentes por vídeo (`M` / `Alt+m`) y deshacer/rehacer saltos (`Ctrl+z` / `Ctrl+y`).
 - **Subtítulos automatizados**: descarga con `autosub` (`subliminal`) y sincronización interactiva con `autosubsync` (`alass` / `ffsubsync`).
 - **Integración con Firefox (`extras/ff2mpv`)**: host nativo para abrir vídeos de YouTube con 1 clic en Helios.
+- **Plugin MPRIS 2.2 nativo (`src/helios-mpris.c`)**: expone `org.mpris.MediaPlayer2.helios` con identidad y acceso directo propios (`Identity="Helios"`, `DesktopEntry="helios"`) para controles multimedia de Plasma y KDE Connect, sin depender de `mpv-mpris`.
 
 ## Atajos principales
 
@@ -38,6 +39,7 @@ Reproductor multimedia personalizado sobre **mpv** + **Vulkan/Wayland** + **uosc
 ## Requisitos
 
 - `mpv` (con `libplacebo`, `ffmpeg`, `luajit`)
+- `gcc`, `pkg-config` y `glib2` (para compilar el plugin nativo `helios-mpris.so`)
 - `yt-dlp` y `deno` (para YouTube)
 - Opcionales: `subliminal` (`autosub`), `alass` y `ffsubsync` (`autosubsync`), `trash-cli` (papelera en `uosc`), `curl` (SponsorBlock)
 
