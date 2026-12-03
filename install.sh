@@ -35,7 +35,7 @@ mkdir -p "$BIN_DIR" "$ICON_DIR" "$APP_DIR"
 
 install -m 0755 "$REPO_DIR/bin/helios" "$BIN_DIR/helios"
 install -m 0644 "$REPO_DIR/desktop/helios.svg" "$ICON_DIR/helios.svg"
-sed "s|^Exec=helios |Exec=$BIN_DIR/helios |" "$REPO_DIR/desktop/helios.desktop" > "$APP_DIR/helios.desktop"
+sed -e "s|^Exec=helios |Exec=$BIN_DIR/helios |" -e "s|^Icon=helios$|Icon=$ICON_DIR/helios.svg|" "$REPO_DIR/desktop/helios.desktop" > "$APP_DIR/helios.desktop"
 chmod 0644 "$APP_DIR/helios.desktop"
 
 copy_config() {
@@ -68,6 +68,9 @@ if command -v update-desktop-database >/dev/null 2>&1; then
 fi
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
     gtk-update-icon-cache -f -t "$HOME/.local/share/icons/hicolor" >/dev/null 2>&1 || true
+fi
+if command -v kbuildsycoca6 >/dev/null 2>&1; then
+    kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
 fi
 
 echo "Helios instalado en:"
