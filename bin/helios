@@ -9,9 +9,19 @@ else
     CONFIG_DIR="$HOME/.config/mpv"
 fi
 
-exec mpv \
-    --config-dir="$CONFIG_DIR" \
-    --wayland-app-id=helios \
-    --x11-name=helios \
-    --title='${?media-title:${media-title}}${!media-title:Helios} - Helios' \
-    "$@"
+ARGS=(
+    --wayland-app-id=helios
+    --x11-name=helios
+    --title='${?media-title:${media-title}}${!media-title:Helios} - Helios'
+)
+
+if [[ "$CONFIG_DIR" != "$HOME/.config/mpv" ]]; then
+    ARGS+=(--config-dir="$CONFIG_DIR")
+    if [[ -f /etc/mpv/scripts/mpris.so ]]; then
+        ARGS+=(--scripts-append=/etc/mpv/scripts/mpris.so)
+    elif [[ -f /usr/lib/mpv-mpris/mpris.so ]]; then
+        ARGS+=(--scripts-append=/usr/lib/mpv-mpris/mpris.so)
+    fi
+fi
+
+exec mpv "${ARGS[@]}" "$@"
