@@ -7,17 +7,19 @@ CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/helios"
 
 mkdir -p "$HELIOS_STATE_DIR/watch_later" "$CACHE_DIR"
 
+# --config-dir aísla Helios de ~/.config/mpv/ y carga input.conf, scripts/,
+# script-opts/ y fonts/ desde $CONFIG_DIR sin desactivar la autocarga de scripts
+# (como haría --no-config). Con --include cargamos helios.conf sin usar mpv.conf.
 ARGS=(
     --config-dir="$CONFIG_DIR"
-    # Configuración independiente de mpv.conf: no se carga mpv.conf (ni el
-    # global de /etc/mpv) y se lee únicamente helios.conf e input.conf.
-    --no-config
-    --include="$CONFIG_DIR/helios.conf"
-    --input-conf="$CONFIG_DIR/input.conf"
     --wayland-app-id=helios
     --x11-name=helios
     --title='${?media-title:${media-title}}${!media-title:Helios} - Helios'
 )
+
+if [[ -f "$CONFIG_DIR/helios.conf" ]]; then
+    ARGS+=(--include="$CONFIG_DIR/helios.conf")
+fi
 
 # KWin expone como "resource name" de la ventana Wayland el nombre del
 # ejecutable (mpv), y la barra de tareas de Plasma lo compara con el
