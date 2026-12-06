@@ -4,7 +4,7 @@ ux_tweaks.lua — Mejoras de experiencia de uso para mpv:
 2. Limpieza automática de watch_later al llegar a >= 93% (y restaurar si retrocedes < 90%)
 3. Pausa automática al minimizar la ventana (y reanudar al restaurar si fue pausado así)
 4. Recorte automático de barras negras (autocrop)
-5. Presets de audio rápidos (Normal / Modo nocturno / Claridad películas clásicas)
+5. Presets de audio rápidos (Original / Normal / Modo nocturno / Claridad películas clásicas)
 ]]
 
 local mp = require("mp")
@@ -225,9 +225,17 @@ end
 mp.add_key_binding(nil, "autocrop", toggle_autocrop)
 
 -- ============================================================
--- 10. PRESETS DE AUDIO RÁPIDOS + BOTÓN UOSC (3 MODOS)
+-- 10. PRESETS DE AUDIO RÁPIDOS + BOTÓN UOSC (4 MODOS)
 -- ============================================================
-local audio_btn_state = {
+local NORMAL_AUDIO_CHANNELS = "stereo"
+local NORMAL_NORMALIZE_DOWNMIX = true
+local RAW_AUDIO_CHANNELS = "auto-safe"
+local RAW_NORMALIZE_DOWNMIX = false
+local NIGHT_AF = "@nightmode:lavfi=[dynaudnorm=f=150:g=15:p=0.9]"
+local CLASSIC_AF = "@classic_clarity:lavfi=[highpass=f=85,equalizer=f=2800:width_type=q:width=1.2:g=3,dynaudnorm=f=200:g=15:p=0.85]"
+
+local audio_state = {
+    raw = false,
     last_json = "",
 }
 
@@ -247,95 +255,189 @@ local function remove_af_label(label)
     end
 end
 
-local function update_uosc_audio_button(force)
-    local payload
-    if has_af_label("nightmode") then
-        payload = {
-            icon = "bedtime",
-            active = true,
-            tooltip = "Audio: Modo nocturno (diálogos)",
-            command = "script-binding ux_tweaks/audio-preset-cycle",
-            hide = false,
-        }
-    elseif has_af_label("classic_clarity") then
-        payload = {
-            icon = "hearing",
-            active = true,
-            tooltip = "Audio: Claridad (películas clásicas)",
-            command = "script-binding ux_tweaks/audio-preset-cycle",
-            hide = false,
-        }
-    else
-        payload = {
-            icon = "equalizer",
-            active = false,
-            tooltip = "Audio: Normal",
-            command = "script-binding ux_tweaks/audio-preset-cycle",
-            hide = false,
-        }
+local function is_downmix_af(f)
+    if f.label == "cinema_downmix" then
+        return true
     end
+    if f.name == "lavfi" and type(f.params) == "table" then
+        local graph = f.params.graph or f.params[1] or ""
+        if type(graph) == "string" and string.find(graph, "pan=stereo", 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+local function set_downmix_af_enabled(enabled)
+    local af = mp.get_property_native("af")
+    if type(af) ~= "table" then
+        return
+    end
+    local changed = false
+    for _, f in ipairs(af) do
+        if is_downmix_af(f) and (f.enabled ~= false) ~= enabled then
+            f.enabled = enabled
+            changed = true
+        end
+    end
+    if changed then
+        mp.set_property_native("af", af)
+    end
+end
+
+local function get_audio_mode()
+    if has_af_label("nightmode") then
+        return "night"
+    elseif has_af_label("classic_clarity") then
+        return "classic"
+    elseif audio_state.raw then
+        return "original"
+    else
+        return "normal"
+    end
+end
+
+local AUDIO_BUTTON_MODES = {
+    night = {
+        icon = "bedtime",
+        active = true,
+        tooltip = "Audio: Modo nocturno (diálogos)",
+    },
+    classic = {
+        icon = "hearing",
+        active = true,
+        tooltip = "Audio: Claridad (películas clásicas)",
+    },
+    original = {
+        icon = "graphic_eq",
+        active = false,
+        tooltip = "Audio: Original (sin procesado)",
+    },
+    normal = {
+        icon = "equalizer",
+        active = true,
+        tooltip = "Audio: Normal (downmix estéreo)",
+    },
+}
+
+local function update_uosc_audio_button(force)
+    local cfg = AUDIO_BUTTON_MODES[get_audio_mode()]
+    local payload = {
+        icon = cfg.icon,
+        active = cfg.active,
+        tooltip = cfg.tooltip,
+        command = "script-binding ux_tweaks/audio-preset-cycle",
+        hide = false,
+    }
     local encoded = utils.format_json(payload)
     if not encoded then
         return
     end
-    if not force and encoded == audio_btn_state.last_json then
+    if not force and encoded == audio_state.last_json then
         return
     end
-    audio_btn_state.last_json = encoded
+    audio_state.last_json = encoded
     mp.commandv("script-message-to", "uosc", "set-button", "audio_preset", encoded)
 end
 
-local function audio_preset_normal()
+local function apply_helios_base_audio()
+    audio_state.raw = false
+    mp.set_property("audio-channels", NORMAL_AUDIO_CHANNELS)
+    mp.set_property_bool("audio-normalize-downmix", NORMAL_NORMALIZE_DOWNMIX)
+    set_downmix_af_enabled(true)
+end
+
+local function apply_audio_original()
+    audio_state.raw = true
     remove_af_label("nightmode")
     remove_af_label("classic_clarity")
+    set_downmix_af_enabled(false)
+    mp.set_property("audio-channels", RAW_AUDIO_CHANNELS)
+    mp.set_property_bool("audio-normalize-downmix", RAW_NORMALIZE_DOWNMIX)
     update_uosc_audio_button(false)
-    mp.osd_message("Audio: Normal", 1.5)
+    mp.osd_message("Audio: Original (sin procesado)", 1.6)
+end
+
+local function apply_audio_normal()
+    remove_af_label("nightmode")
+    remove_af_label("classic_clarity")
+    apply_helios_base_audio()
+    update_uosc_audio_button(false)
+    mp.osd_message("Audio: Normal (downmix estéreo)", 1.5)
+end
+
+local function apply_audio_night()
+    remove_af_label("classic_clarity")
+    apply_helios_base_audio()
+    if not has_af_label("nightmode") then
+        mp.commandv("af", "add", NIGHT_AF)
+    end
+    update_uosc_audio_button(false)
+    mp.osd_message("Audio: Modo nocturno (diálogos)", 1.6)
+end
+
+local function apply_audio_classic()
+    remove_af_label("nightmode")
+    apply_helios_base_audio()
+    if not has_af_label("classic_clarity") then
+        mp.commandv("af", "add", CLASSIC_AF)
+    end
+    update_uosc_audio_button(false)
+    mp.osd_message("Audio: Claridad (películas clásicas)", 1.6)
+end
+
+local function audio_preset_original()
+    apply_audio_original()
+end
+
+local function audio_preset_normal()
+    if get_audio_mode() == "normal" then
+        apply_audio_original()
+    else
+        apply_audio_normal()
+    end
 end
 
 local function audio_preset_night()
-    remove_af_label("classic_clarity")
-    if has_af_label("nightmode") then
-        remove_af_label("nightmode")
-        mp.osd_message("Audio: Normal", 1.5)
+    if get_audio_mode() == "night" then
+        apply_audio_original()
     else
-        mp.commandv("af", "add", "@nightmode:lavfi=[dynaudnorm=f=150:g=15:p=0.9]")
-        mp.osd_message("Audio: Modo nocturno (diálogos)", 1.6)
+        apply_audio_night()
     end
-    update_uosc_audio_button(false)
 end
 
 local function audio_preset_classic()
-    remove_af_label("nightmode")
-    if has_af_label("classic_clarity") then
-        remove_af_label("classic_clarity")
-        mp.osd_message("Audio: Normal", 1.5)
+    if get_audio_mode() == "classic" then
+        apply_audio_original()
     else
-        mp.commandv("af", "add", "@classic_clarity:lavfi=[highpass=f=85,equalizer=f=2800:width_type=q:width=1.2:g=3,dynaudnorm=f=200:g=15:p=0.85]")
-        mp.osd_message("Audio: Claridad (películas clásicas)", 1.6)
+        apply_audio_classic()
     end
-    update_uosc_audio_button(false)
 end
 
 local function audio_preset_cycle()
-    if has_af_label("nightmode") then
-        remove_af_label("nightmode")
-        mp.commandv("af", "add", "@classic_clarity:lavfi=[highpass=f=85,equalizer=f=2800:width_type=q:width=1.2:g=3,dynaudnorm=f=200:g=15:p=0.85]")
-        mp.osd_message("Audio: Claridad (películas clásicas)", 1.6)
-    elseif has_af_label("classic_clarity") then
-        remove_af_label("classic_clarity")
-        mp.osd_message("Audio: Normal", 1.5)
+    local mode = get_audio_mode()
+    if mode == "normal" then
+        apply_audio_night()
+    elseif mode == "night" then
+        apply_audio_classic()
+    elseif mode == "classic" then
+        apply_audio_original()
     else
-        mp.commandv("af", "add", "@nightmode:lavfi=[dynaudnorm=f=150:g=15:p=0.9]")
-        mp.osd_message("Audio: Modo nocturno (diálogos)", 1.6)
+        apply_audio_normal()
     end
-    update_uosc_audio_button(false)
 end
 
 mp.observe_property("af", "native", function()
+    if has_af_label("nightmode") or has_af_label("classic_clarity") then
+        audio_state.raw = false
+    elseif audio_state.raw then
+        set_downmix_af_enabled(false)
+    end
     update_uosc_audio_button(false)
 end)
 
 mp.add_key_binding(nil, "audio-preset-cycle", audio_preset_cycle)
+mp.add_key_binding(nil, "audio-preset-original", audio_preset_original)
 mp.add_key_binding(nil, "audio-preset-normal", audio_preset_normal)
 mp.add_key_binding(nil, "audio-preset-night", audio_preset_night)
 mp.add_key_binding(nil, "audio-preset-classic", audio_preset_classic)
@@ -362,6 +464,11 @@ end
 
 mp.register_event("file-loaded", function()
     reset_file_state()
+    if audio_state.raw then
+        set_downmix_af_enabled(false)
+        mp.set_property("audio-channels", RAW_AUDIO_CHANNELS)
+        mp.set_property_bool("audio-normalize-downmix", RAW_NORMALIZE_DOWNMIX)
+    end
     update_uosc_audio_button(true)
 end)
 mp.register_event("end-file", reset_file_state)

@@ -15,7 +15,7 @@ Reproductor multimedia personalizado sobre **mpv** + **Vulkan/Wayland** + **uosc
   - Limpieza automática de `watch_later` al superar el `93%`.
   - Pausa automática al minimizar la ventana.
   - Recorte automático de barras negras (`Alt+c`).
-  - Presets de audio desde barra o menú: *Normal*, *Modo nocturno (diálogos)* y *Claridad (películas clásicas)*.
+  - Presets de audio desde barra o menú: *Original (sin procesado)*, *Normal (downmix estéreo)*, *Modo nocturno (diálogos)* y *Claridad (películas clásicas)*.
   - Marcadores persistentes por vídeo (`M` / `Alt+m`) y deshacer/rehacer saltos (`Ctrl+z` / `Ctrl+y`).
 - **Subtítulos automatizados**: descarga con `autosub` (`subliminal`) y sincronización interactiva con `autosubsync` (`alass` / `ffsubsync`).
 - **Integración con Firefox (`extras/ff2mpv`)**: host nativo para abrir vídeos de YouTube con 1 clic en Helios.
@@ -29,7 +29,7 @@ Reproductor multimedia personalizado sobre **mpv** + **Vulkan/Wayland** + **uosc
 | `Enter` / `Retroceso` | Saltar / ocultar aviso cuando detecta intro o SponsorBlock |
 | `y` / `Alt+y` / `Y` | Salto inteligente (capítulo/silencio) / fundido a negro / +85 s |
 | `Alt+c` | Recorte automático de barras negras (`autocrop`) |
-| `Alt+n` | Ciclar presets de audio (*Normal* / *Nocturno* / *Claridad*) |
+| `Alt+n` | Ciclar presets de audio (*Original* / *Normal* / *Nocturno* / *Claridad*) |
 | `M` / `Alt+m` | Añadir marcador / abrir menú de marcadores |
 | `h` | Historial reciente (`memo`) |
 | `Ctrl+z` / `Ctrl+y` | Deshacer / rehacer salto |
