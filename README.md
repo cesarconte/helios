@@ -13,13 +13,12 @@ Reproductor multimedia personalizado sobre **mpv** + **Vulkan/Wayland** + **uosc
 - **Experiencia de uso (`ux_tweaks`, `bookmarks`, `undo_redo`)**:
   - *Hold-to-2x* en `Espacio` (toque corto = pausa, mantener = `2×`).
   - Limpieza automática de `watch_later` al superar el `93%`.
-  - Pausa automática al minimizar la ventana.
+  - Pausa automática al minimizar la ventana (en entornos que soportan minimizado).
   - Recorte automático de barras negras (`Alt+c`).
   - Presets de audio desde barra o menú: *Original (sin procesado)*, *Normal (downmix estéreo)*, *Modo nocturno (diálogos)* y *Claridad (películas clásicas)*.
   - Marcadores persistentes por vídeo (`M` / `Alt+m`) y deshacer/rehacer saltos (`Ctrl+z` / `Ctrl+y`).
 - **Subtítulos automatizados**: descarga con `autosub` (`subliminal`) y sincronización interactiva con `autosubsync` (`alass` / `ffsubsync`).
-- **Integración con Firefox (`extras/ff2mpv`)**: host nativo para abrir vídeos de YouTube con 1 clic en Helios.
-- **Plugin MPRIS 2.2 nativo (`src/helios-mpris.c`)**: expone `org.mpris.MediaPlayer2.helios` con identidad y acceso directo propios (`Identity="Helios"`, `DesktopEntry="helios"`) para controles multimedia de Plasma y KDE Connect, sin depender de `mpv-mpris`.
+- **Plugin MPRIS 2.2 nativo (`src/helios-mpris.c`)**: expone `org.mpris.MediaPlayer2.helios` con identidad y acceso directo propios (`Identity="Helios"`, `DesktopEntry="helios"`) y soporte de `Raise` en Hyprland para controles multimedia de Omarchy / Wayland, sin depender de `mpv-mpris`.
 
 ## Atajos principales
 
@@ -39,13 +38,13 @@ Reproductor multimedia personalizado sobre **mpv** + **Vulkan/Wayland** + **uosc
 ## Requisitos
 
 - `mpv` (con `libplacebo`, `ffmpeg`, `luajit`)
-- `gcc`, `pkg-config` y `glib2` (para compilar el plugin nativo `helios-mpris.so`)
+- `gcc`, `make`, `pkg-config` y `glib2` (para compilar el plugin nativo `helios-mpris.so`)
 - `yt-dlp` y `deno` (para YouTube)
-- Opcionales: `subliminal` (`autosub`), `alass` y `ffsubsync` (`autosubsync`), `trash-cli` (papelera en `uosc`), `curl` (SponsorBlock)
+- Opcionales: `subliminal` (`autosub`), `alass` y `ffsubsync` (`autosubsync`), `trash-cli` (papelera en `uosc`), `curl` (SponsorBlock), `busctl` (systemd, para *Mostrar en Folio*)
 
 ## Instalación
 
-Helios es totalmente independiente de `~/.config/mpv`: usa sus propios directorios `~/.config/helios`, `~/.local/state/helios`, `~/.cache/helios` y `~/Imágenes/helios`.
+Helios es totalmente independiente de `~/.config/mpv`: usa sus propios directorios `~/.config/helios`, `~/.local/state/helios`, `~/.cache/helios` y `~/Pictures/helios`.
 
 ```bash
 git clone git@github.com:cesarconte/helios.git

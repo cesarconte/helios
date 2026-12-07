@@ -32,7 +32,10 @@ EOF
     esac
 done
 
-mkdir -p "$BIN_DIR" "$ICON_DIR" "$APP_DIR" "$STATE_DIR/watch_later" "$CACHE_DIR" "$HOME/Imágenes/helios"
+PICTURES_DIR="$(command -v xdg-user-dir >/dev/null 2>&1 && xdg-user-dir PICTURES 2>/dev/null || true)"
+PICTURES_DIR="${PICTURES_DIR:-$HOME/Pictures}"
+
+mkdir -p "$BIN_DIR" "$ICON_DIR" "$APP_DIR" "$STATE_DIR/watch_later" "$CACHE_DIR" "$PICTURES_DIR/helios"
 
 install -m 0755 "$REPO_DIR/bin/helios" "$BIN_DIR/helios"
 install -m 0644 "$REPO_DIR/desktop/helios.svg" "$ICON_DIR/helios.svg"
@@ -76,9 +79,6 @@ if command -v update-desktop-database >/dev/null 2>&1; then
 fi
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
     gtk-update-icon-cache -f -t "$HOME/.local/share/icons/hicolor" >/dev/null 2>&1 || true
-fi
-if command -v kbuildsycoca6 >/dev/null 2>&1; then
-    kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
 fi
 
 echo "Helios instalado en:"

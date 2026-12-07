@@ -5,6 +5,7 @@ ux_tweaks.lua — Mejoras de experiencia de uso para mpv:
 3. Pausa automática al minimizar la ventana (y reanudar al restaurar si fue pausado así)
 4. Recorte automático de barras negras (autocrop)
 5. Presets de audio rápidos (Original / Normal / Modo nocturno / Claridad películas clásicas)
+6. Mostrar archivo en Folio (org.freedesktop.FileManager1.ShowItems con fallback xdg-open)
 ]]
 
 local mp = require("mp")
@@ -446,6 +447,74 @@ update_uosc_audio_button(true)
 mp.add_timeout(0.5, function() update_uosc_audio_button(true) end)
 
 -- ============================================================
+-- 11. MOSTRAR EN FOLIO (FileManager1.ShowItems + fallback xdg-open)
+-- ============================================================
+local function path_to_file_uri(path)
+    local encoded = path:gsub("([^%w%-%._~/])", function(c)
+        return string.format("%%%02X", string.byte(c))
+    end)
+    if encoded:sub(1, 1) ~= "/" then
+        encoded = "/" .. encoded
+    end
+    return "file://" .. encoded
+end
+
+local function show_in_directory()
+    local path = mp.get_property("path")
+    if not path or path == "" or path:match("^%a+://") then
+        return
+    end
+    if path:sub(1, 1) ~= "/" then
+        local cwd = mp.get_property("working-directory") or ""
+        if cwd ~= "" then
+            path = utils.join_path(cwd, path)
+        end
+    end
+
+    local dirname = utils.split_path(path)
+    local uri = path_to_file_uri(path)
+
+    mp.command_native_async({
+        name = "subprocess",
+        playback_only = false,
+        capture_stdout = true,
+        capture_stderr = true,
+        args = {
+            "busctl", "--user", "call",
+            "org.freedesktop.FileManager1",
+            "/org/freedesktop/FileManager1",
+            "org.freedesktop.FileManager1",
+            "ShowItems", "ass", "1", uri, "",
+        },
+    }, function(success, result)
+        if not success or not result or result.status ~= 0 then
+            if dirname and dirname ~= "" then
+                mp.command_native_async({
+                    name = "subprocess",
+                    playback_only = false,
+                    detach = true,
+                    args = { "xdg-open", dirname },
+                }, function() end)
+            end
+        end
+    end)
+end
+
+local function register_uosc_overrides()
+    mp.commandv(
+        "script-message-to",
+        "uosc",
+        "overwrite-binding",
+        "show-in-directory",
+        "script-binding ux_tweaks/show-in-directory"
+    )
+end
+
+mp.add_key_binding(nil, "show-in-directory", show_in_directory)
+register_uosc_overrides()
+mp.add_timeout(0.5, register_uosc_overrides)
+
+-- ============================================================
 -- RESET EN CAMBIO / FIN DE ARCHIVO
 -- ============================================================
 local function reset_file_state()
@@ -464,6 +533,7 @@ end
 
 mp.register_event("file-loaded", function()
     reset_file_state()
+    register_uosc_overrides()
     if audio_state.raw then
         set_downmix_af_enabled(false)
         mp.set_property("audio-channels", RAW_AUDIO_CHANNELS)

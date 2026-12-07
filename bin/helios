@@ -21,16 +21,7 @@ if [[ -f "$CONFIG_DIR/helios.conf" ]]; then
     ARGS+=(--include="$CONFIG_DIR/helios.conf")
 fi
 
-# KWin expone como "resource name" de la ventana Wayland el nombre del
-# ejecutable (mpv), y la barra de tareas de Plasma lo compara con el
-# StartupWMClass de los .desktop ANTES que con el app_id: la ventana acababa
-# asociada a mpv.desktop (icono y nombre de mpv). Se arranca mpv a través del
-# cargador dinámico para que el ejecutable visible sea otro y Plasma use el
-# app_id "helios" (helios.desktop).
-MPV_BIN="$(command -v mpv)"
-LOADER="$(readelf -l "$MPV_BIN" 2>/dev/null | sed -n 's/.*Requesting program interpreter: \(.*\)]/\1/p')"
-if [[ -n "$LOADER" && -x "$LOADER" ]]; then
-    exec "$LOADER" "$MPV_BIN" "${ARGS[@]}" "$@"
-fi
+# Hyprland/Omarchy identifica la ventana de Helios mediante --wayland-app-id=helios
+# y StartupWMClass=helios en helios.desktop.
 exec mpv "${ARGS[@]}" "$@"
 

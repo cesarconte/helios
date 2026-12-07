@@ -849,7 +849,17 @@ static void root_method_call(GDBusConnection *conn,
 
     if (g_strcmp0(method_name, "Raise") == 0) {
         int val = 0;
+        const gchar *hypr_sig = g_getenv("HYPRLAND_INSTANCE_SIGNATURE");
         mpv_set_property_async(hm->mpv, 0, "window-minimized", MPV_FORMAT_FLAG, &val);
+        if (hypr_sig && *hypr_sig) {
+            gchar *target = g_strdup_printf("pid:%d", (int)getpid());
+            gchar *argv[] = {"hyprctl", "dispatch", "focuswindow", target, NULL};
+            g_spawn_async(NULL, argv, NULL,
+                          G_SPAWN_SEARCH_PATH | G_SPAWN_STDOUT_TO_DEV_NULL |
+                              G_SPAWN_STDERR_TO_DEV_NULL,
+                          NULL, NULL, NULL, NULL);
+            g_free(target);
+        }
         g_dbus_method_invocation_return_value(invocation, NULL);
     } else if (g_strcmp0(method_name, "Quit") == 0) {
         const char *cmd[] = {"quit", NULL};
