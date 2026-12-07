@@ -1230,9 +1230,9 @@ static void hypr_publish_minimized(HeliosMpris *hm, gboolean minimized) {
     }
     hm->hypr_minimized_known = TRUE;
     hm->hypr_minimized = minimized;
-    const char *val = minimized ? "yes" : "no";
+    int val = minimized ? 1 : 0;
     mpv_set_property_async(hm->mpv, 0, "user-data/helios/hypr-minimized",
-                           MPV_FORMAT_STRING, &val);
+                           MPV_FORMAT_FLAG, &val);
 }
 
 static void hypr_query_self_window(HeliosMpris *hm) {

@@ -139,8 +139,8 @@ mp.observe_property("window-minimized", "bool", function(_, minimized)
     update_minimize_pause()
 end)
 
-mp.observe_property("user-data/helios/hypr-minimized", "string", function(_, value)
-    min_state.hypr_min = (value == "yes")
+mp.observe_property("user-data/helios/hypr-minimized", "bool", function(_, minimized)
+    min_state.hypr_min = (minimized == true)
     update_minimize_pause()
 end)
 
