@@ -17,6 +17,7 @@ Reproductor multimedia personalizado sobre **mpv** + **Vulkan/Wayland** + **uosc
   - Recorte automático de barras negras (`Alt+c`).
   - Presets de audio desde barra o menú: *Original (sin procesado)*, *Normal (downmix estéreo)*, *Modo nocturno (diálogos)* y *Claridad (películas clásicas)*.
   - Marcadores persistentes por vídeo (`M` / `Alt+m`) y deshacer/rehacer saltos (`Ctrl+z` / `Ctrl+y`).
+- **Letras estilo karaoke en modo audio (`lyrics.lua`)**: carga automática de `.lrc` local, metadatos incrustados (`LYRICS`/`SYNCEDLYRICS`), caché local y **LRCLIB**, además de búsqueda manual interactiva desde barra o menú (`Alt+L`), guardado en `.lrc` y ajuste de desfase (`Alt+[` / `Alt+]`).
 - **Subtítulos automatizados**: descarga con `autosub` (`subliminal`) y sincronización interactiva con `autosubsync` (`alass` / `ffsubsync`).
 - **Plugin MPRIS 2.2 nativo (`src/helios-mpris.c`)**: expone `org.mpris.MediaPlayer2.helios` con identidad y acceso directo propios (`Identity="Helios"`, `DesktopEntry="helios"`) y soporte de `Raise` en Hyprland para controles multimedia de Omarchy / Wayland, sin depender de `mpv-mpris`.
 
@@ -30,6 +31,7 @@ Reproductor multimedia personalizado sobre **mpv** + **Vulkan/Wayland** + **uosc
 | `Alt+c` | Recorte automático de barras negras (`autocrop`) |
 | `Alt+n` | Ciclar presets de audio (*Original* / *Normal* / *Nocturno* / *Claridad*) |
 | `M` / `Alt+m` | Añadir marcador / abrir menú de marcadores |
+| `Alt+l` / `Alt+L` | Mostrar u ocultar letras (audio) / buscar letras en LRCLIB |
 | `h` | Historial reciente (`memo`) |
 | `Ctrl+z` / `Ctrl+y` | Deshacer / rehacer salto |
 | `b` / `n` | Descargar subtítulos (`autosub`) / sincronizar (`autosubsync`) |
@@ -40,7 +42,7 @@ Reproductor multimedia personalizado sobre **mpv** + **Vulkan/Wayland** + **uosc
 - `mpv` (con `libplacebo`, `ffmpeg`, `luajit`)
 - `gcc`, `make`, `pkg-config` y `glib2` (para compilar el plugin nativo `helios-mpris.so`)
 - `yt-dlp` y `deno` (para YouTube)
-- Opcionales: `subliminal` (`autosub`), `alass` y `ffsubsync` (`autosubsync`), `trash-cli` (papelera en `uosc`), `curl` (SponsorBlock), `busctl` (systemd, para *Mostrar en Folio*)
+- Opcionales: `subliminal` (`autosub`), `alass` y `ffsubsync` (`autosubsync`), `trash-cli` (papelera en `uosc`), `curl` (SponsorBlock y letras LRCLIB), `busctl` (systemd, para *Mostrar en Folio*)
 
 ## Instalación
 
