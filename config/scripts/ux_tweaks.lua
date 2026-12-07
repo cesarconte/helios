@@ -109,20 +109,44 @@ end)
 -- 4. PAUSA AUTOMÁTICA AL MINIMIZAR
 -- ============================================================
 local min_state = {
+    wayland_min = false,
+    hypr_min = false,
+    effective_min = false,
     paused_by_min = false,
 }
 
-mp.observe_property("window-minimized", "bool", function(_, minimized)
-    if minimized == true then
+local function update_minimize_pause()
+    local is_min = min_state.wayland_min or min_state.hypr_min
+    if is_min == min_state.effective_min then
+        return
+    end
+    min_state.effective_min = is_min
+    if is_min then
         if not mp.get_property_bool("pause") then
             min_state.paused_by_min = true
             mp.set_property_bool("pause", true)
         end
-    elseif minimized == false then
+    else
         if min_state.paused_by_min then
             min_state.paused_by_min = false
             mp.set_property_bool("pause", false)
         end
+    end
+end
+
+mp.observe_property("window-minimized", "bool", function(_, minimized)
+    min_state.wayland_min = (minimized == true)
+    update_minimize_pause()
+end)
+
+mp.observe_property("user-data/helios/hypr-minimized", "string", function(_, value)
+    min_state.hypr_min = (value == "yes")
+    update_minimize_pause()
+end)
+
+mp.observe_property("pause", "bool", function(_, paused)
+    if paused == false and min_state.paused_by_min then
+        min_state.paused_by_min = false
     end
 end)
 

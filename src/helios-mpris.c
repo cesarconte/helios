@@ -2,6 +2,7 @@
 
 #include <ctype.h>
 #include <gio/gio.h>
+#include <gio/gunixsocketaddress.h>
 #include <glib.h>
 #include <math.h>
 #include <mpv/client.h>
@@ -89,6 +90,16 @@ typedef struct {
     gboolean dirty_can_go_prev;
     gboolean dirty_metadata;
     gboolean dirty_seeked;
+
+    /* Hyprland special:minimized watcher */
+    gchar *hypr_cmd_sock;
+    gchar *hypr_ev_sock;
+    gchar *hypr_window_addr;
+    GSocketConnection *hypr_conn;
+    GDataInputStream *hypr_stream;
+    GCancellable *hypr_cancel;
+    gboolean hypr_minimized;
+    gboolean hypr_minimized_known;
 } HeliosMpris;
 
 static const gchar MPRIS_INTROSPECTION_XML[] =
@@ -1206,6 +1217,206 @@ static void setup_mpv_observations(HeliosMpris *hm) {
     mpv_observe_property(hm->mpv, PROP_METADATA, "metadata", MPV_FORMAT_NODE);
 }
 
+static const gchar *strip_hex_prefix(const gchar *addr) {
+    if (addr && (addr[0] == '0') && (addr[1] == 'x' || addr[1] == 'X')) {
+        return addr + 2;
+    }
+    return addr;
+}
+
+static void hypr_publish_minimized(HeliosMpris *hm, gboolean minimized) {
+    if (hm->hypr_minimized_known && hm->hypr_minimized == minimized) {
+        return;
+    }
+    hm->hypr_minimized_known = TRUE;
+    hm->hypr_minimized = minimized;
+    const char *val = minimized ? "yes" : "no";
+    mpv_set_property_async(hm->mpv, 0, "user-data/helios/hypr-minimized",
+                           MPV_FORMAT_STRING, &val);
+}
+
+static void hypr_query_self_window(HeliosMpris *hm) {
+    if (!hm->hypr_cmd_sock || hm->shutting_down) {
+        return;
+    }
+
+    GSocketClient *client = g_socket_client_new();
+    g_socket_client_set_timeout(client, 1);
+    GSocketAddress *sock_addr = g_unix_socket_address_new(hm->hypr_cmd_sock);
+    GSocketConnection *conn = g_socket_client_connect(
+        client, G_SOCKET_CONNECTABLE(sock_addr), hm->hypr_cancel, NULL);
+    if (!conn) {
+        g_object_unref(sock_addr);
+        g_object_unref(client);
+        return;
+    }
+
+    GOutputStream *out = g_io_stream_get_output_stream(G_IO_STREAM(conn));
+    GInputStream *in = g_io_stream_get_input_stream(G_IO_STREAM(conn));
+    GString *resp = g_string_new(NULL);
+
+    gsize written = 0;
+    if (g_output_stream_write_all(out, "clients", 7, &written, hm->hypr_cancel, NULL) &&
+        written == 7) {
+        gchar buf[4096];
+        const gsize max_bytes = 2 * 1024 * 1024;
+        while (resp->len < max_bytes) {
+            gssize n = g_input_stream_read(in, buf, sizeof(buf), hm->hypr_cancel, NULL);
+            if (n <= 0) {
+                break;
+            }
+            g_string_append_len(resp, buf, n);
+        }
+    }
+
+    gint64 self_pid = (gint64)getpid();
+    gchar block_addr[64] = {0};
+    gboolean block_minimized = FALSE;
+    gchar *cursor = resp->str;
+
+    while (cursor && *cursor) {
+        gchar *nl = strchr(cursor, '\n');
+        if (nl) {
+            *nl = '\0';
+        }
+        gsize len = strlen(cursor);
+        if (len > 0 && cursor[len - 1] == '\r') {
+            cursor[len - 1] = '\0';
+        }
+
+        if (g_str_has_prefix(cursor, "Window ")) {
+            const gchar *start = cursor + 7;
+            const gchar *arrow = strstr(start, " ->");
+            gsize addr_len = arrow ? (gsize)(arrow - start) : strcspn(start, " \t");
+            if (addr_len > 0 && addr_len < sizeof(block_addr)) {
+                memcpy(block_addr, start, addr_len);
+                block_addr[addr_len] = '\0';
+            } else {
+                block_addr[0] = '\0';
+            }
+            block_minimized = FALSE;
+        } else if (g_str_has_prefix(cursor, "\tworkspace: ")) {
+            block_minimized = (strstr(cursor, "(special:minimized)") != NULL);
+        } else if (g_str_has_prefix(cursor, "\tpid: ")) {
+            gint64 pid_val = g_ascii_strtoll(cursor + 6, NULL, 10);
+            if (pid_val == self_pid && block_addr[0] != '\0') {
+                const gchar *clean_addr = strip_hex_prefix(block_addr);
+                g_free(hm->hypr_window_addr);
+                hm->hypr_window_addr = g_strdup(clean_addr);
+                hypr_publish_minimized(hm, block_minimized);
+                break;
+            }
+        }
+
+        cursor = nl ? (nl + 1) : NULL;
+    }
+
+    g_string_free(resp, TRUE);
+    g_object_unref(conn);
+    g_object_unref(sock_addr);
+    g_object_unref(client);
+}
+
+static void hypr_handle_event_line(HeliosMpris *hm, const gchar *line) {
+    if (!line || hm->shutting_down) {
+        return;
+    }
+
+    if (g_str_has_prefix(line, "movewindowv2>>")) {
+        const gchar *payload = line + strlen("movewindowv2>>");
+        const gchar *comma1 = strchr(payload, ',');
+        const gchar *comma2 = comma1 ? strchr(comma1 + 1, ',') : NULL;
+        if (!comma1 || !comma2) {
+            return;
+        }
+        gchar *raw_addr = g_strndup(payload, (gsize)(comma1 - payload));
+        const gchar *clean_addr = strip_hex_prefix(raw_addr);
+        const gchar *ws_name = comma2 + 1;
+
+        if (!hm->hypr_window_addr) {
+            hypr_query_self_window(hm);
+        } else if (g_ascii_strcasecmp(clean_addr, hm->hypr_window_addr) == 0) {
+            hypr_publish_minimized(hm, g_strcmp0(ws_name, "special:minimized") == 0);
+        }
+        g_free(raw_addr);
+    } else if (g_str_has_prefix(line, "openwindow>>")) {
+        if (!hm->hypr_window_addr && strstr(line, ",helios,") != NULL) {
+            hypr_query_self_window(hm);
+        }
+    } else if (g_str_has_prefix(line, "closewindow>>")) {
+        const gchar *clean_addr = strip_hex_prefix(line + strlen("closewindow>>"));
+        if (hm->hypr_window_addr &&
+            g_ascii_strcasecmp(clean_addr, hm->hypr_window_addr) == 0) {
+            g_clear_pointer(&hm->hypr_window_addr, g_free);
+        }
+    }
+}
+
+static void on_hypr_event_line(GObject *source, GAsyncResult *res, gpointer user_data) {
+    HeliosMpris *hm = (HeliosMpris *)user_data;
+    GError *err = NULL;
+    gsize len = 0;
+    gchar *line = g_data_input_stream_read_line_finish(
+        G_DATA_INPUT_STREAM(source), res, &len, &err);
+    g_clear_error(&err);
+
+    if (hm->shutting_down || !line) {
+        g_free(line);
+        return;
+    }
+
+    hypr_handle_event_line(hm, line);
+    g_free(line);
+
+    if (!hm->shutting_down && hm->hypr_stream) {
+        g_data_input_stream_read_line_async(
+            hm->hypr_stream, G_PRIORITY_DEFAULT, hm->hypr_cancel,
+            on_hypr_event_line, hm);
+    }
+}
+
+static void hypr_watcher_start(HeliosMpris *hm) {
+    const gchar *runtime_dir = g_getenv("XDG_RUNTIME_DIR");
+    const gchar *hypr_sig = g_getenv("HYPRLAND_INSTANCE_SIGNATURE");
+    if (!runtime_dir || !*runtime_dir || !hypr_sig || !*hypr_sig) {
+        return;
+    }
+
+    hm->hypr_cmd_sock = g_strdup_printf("%s/hypr/%s/.socket.sock", runtime_dir, hypr_sig);
+    hm->hypr_ev_sock = g_strdup_printf("%s/hypr/%s/.socket2.sock", runtime_dir, hypr_sig);
+    hm->hypr_cancel = g_cancellable_new();
+
+    GSocketClient *client = g_socket_client_new();
+    GSocketAddress *sock_addr = g_unix_socket_address_new(hm->hypr_ev_sock);
+    hm->hypr_conn = g_socket_client_connect(
+        client, G_SOCKET_CONNECTABLE(sock_addr), hm->hypr_cancel, NULL);
+    g_object_unref(sock_addr);
+    g_object_unref(client);
+
+    if (!hm->hypr_conn) {
+        return;
+    }
+
+    GInputStream *in = g_io_stream_get_input_stream(G_IO_STREAM(hm->hypr_conn));
+    hm->hypr_stream = g_data_input_stream_new(in);
+    g_data_input_stream_set_newline_type(hm->hypr_stream, G_DATA_STREAM_NEWLINE_TYPE_ANY);
+
+    hypr_query_self_window(hm);
+
+    g_data_input_stream_read_line_async(
+        hm->hypr_stream, G_PRIORITY_DEFAULT, hm->hypr_cancel,
+        on_hypr_event_line, hm);
+}
+
+static void hypr_watcher_cleanup(HeliosMpris *hm) {
+    g_clear_object(&hm->hypr_stream);
+    g_clear_object(&hm->hypr_conn);
+    g_clear_object(&hm->hypr_cancel);
+    g_clear_pointer(&hm->hypr_cmd_sock, g_free);
+    g_clear_pointer(&hm->hypr_ev_sock, g_free);
+    g_clear_pointer(&hm->hypr_window_addr, g_free);
+}
+
 static void run_headless_shutdown_loop(mpv_handle *mpv) {
     for (;;) {
         mpv_event *ev = mpv_wait_event(mpv, -1.0);
@@ -1283,13 +1494,18 @@ int mpv_open_cplugin(mpv_handle *mpv) {
     setup_mpv_observations(hm);
     mpv_set_wakeup_callback(hm->mpv, mpv_wakeup_cb, hm);
     g_main_context_invoke(hm->ctx, on_mpv_events, hm);
+    hypr_watcher_start(hm);
 
     g_main_loop_run(hm->loop);
 
     mpv_set_wakeup_callback(hm->mpv, NULL, NULL);
     hm->shutting_down = TRUE;
+    if (hm->hypr_cancel) {
+        g_cancellable_cancel(hm->hypr_cancel);
+    }
     while (g_main_context_iteration(hm->ctx, FALSE)) {
     }
+    hypr_watcher_cleanup(hm);
 
     if (hm->bus_owner_id != 0) {
         g_bus_unown_name(hm->bus_owner_id);

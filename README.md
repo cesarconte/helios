@@ -13,7 +13,7 @@ Reproductor multimedia personalizado sobre **mpv** + **Vulkan/Wayland** + **uosc
 - **Experiencia de uso (`ux_tweaks`, `bookmarks`, `undo_redo`)**:
   - *Hold-to-2x* en `Espacio` (toque corto = pausa, mantener = `2×`).
   - Limpieza automática de `watch_later` al superar el `93%`.
-  - Pausa automática al minimizar la ventana (en entornos que soportan minimizado).
+  - Pausa automática al minimizar la ventana (incluido minimizado al dock en Omarchy/Hyprland vía `special:minimized`).
   - Recorte automático de barras negras (`Alt+c`).
   - Presets de audio desde barra o menú: *Original (sin procesado)*, *Normal (downmix estéreo)*, *Modo nocturno (diálogos)* y *Claridad (películas clásicas)*.
   - Marcadores persistentes por vídeo (`M` / `Alt+m`) y deshacer/rehacer saltos (`Ctrl+z` / `Ctrl+y`).
